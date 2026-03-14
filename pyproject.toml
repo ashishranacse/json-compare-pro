@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "json-compare-pro"
-version = "0.1.0"
+version = "0.1.1"
 description = "Advanced JSON comparison library with flexible validation rules, schema support, and comprehensive testing capabilities"
 readme = "README.md"
 license = {text = "MIT"}
