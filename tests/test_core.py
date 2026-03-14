@@ -80,6 +80,22 @@ class TestBasicComparison:
         with pytest.raises(UnsupportedTypeError):
             compare_jsons({"valid": "dict"}, "not a dict")
 
+    def test_top_level_lists_equal(self):
+        """Test comparison of top-level JSON arrays (valid JSON)."""
+        assert compare_jsons([1, 2, 3], [1, 2, 3]) is True
+        assert compare_jsons([{"a": 1}, {"b": 2}], [{"a": 1}, {"b": 2}]) is True
+
+    def test_top_level_lists_different(self):
+        """Test top-level list comparison detects differences."""
+        assert compare_jsons([1, 2, 3], [1, 2, 4]) is False
+        assert compare_jsons([1, 2], [1, 2, 3]) is False
+
+    def test_top_level_list_vs_dict_mismatch(self):
+        """Test root type mismatch returns False with clear result."""
+        result = compare_jsons_with_config([1, 2], {"a": 1}, JSONCompareConfig())
+        assert result.is_equal is False
+        assert any("Root type mismatch" in d.get("message", "") for d in result.differences)
+
 
 class TestIgnoredKeys:
     """Test functionality for ignoring keys."""
