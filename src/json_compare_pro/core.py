@@ -91,8 +91,8 @@ class JSONCompareResult:
 
 
 def compare_jsons(
-    json1: Dict[str, Any],
-    json2: Dict[str, Any],
+    json1: Union[Dict[str, Any], List[Any]],
+    json2: Union[Dict[str, Any], List[Any]],
     keys_to_ignore: Optional[List[str]] = None,
     check_keys_only: Optional[List[str]] = None,
     custom_validations: Optional[Dict[str, Dict[str, Any]]] = None,
@@ -116,16 +116,16 @@ def compare_jsons(
 
 
 def compare_jsons_with_config(
-    json1: Dict[str, Any],
-    json2: Dict[str, Any],
+    json1: Union[Dict[str, Any], List[Any]],
+    json2: Union[Dict[str, Any], List[Any]],
     config: JSONCompareConfig
 ) -> JSONCompareResult:
     """
-    Compare two JSON objects with advanced configuration.
+    Compare two JSON values (object or array) with advanced configuration.
     
     Args:
-        json1: First JSON object
-        json2: Second JSON object
+        json1: First JSON value (dict or list)
+        json2: Second JSON value (dict or list)
         config: Comparison configuration
         
     Returns:
@@ -135,13 +135,30 @@ def compare_jsons_with_config(
     start_time = time.time()
     
     # Validate inputs
-    if not isinstance(json1, dict) or not isinstance(json2, dict):
+    if type(json1) not in (dict, list) or type(json2) not in (dict, list):
         raise UnsupportedTypeError(
-            "Both json1 and json2 must be dictionaries",
+            "Both json1 and json2 must be dictionaries or lists",
             data_type=f"json1: {type(json1).__name__}, json2: {type(json2).__name__}"
         )
-    
-    # Initialize result
+    if type(json1) != type(json2):
+        result = JSONCompareResult(is_equal=False, config=config)
+        _add_difference(result, f"Root type mismatch: {type(json1).__name__} vs {type(json2).__name__}", value1=type(json1).__name__, value2=type(json2).__name__)
+        result.execution_time = time.time() - start_time
+        return result
+
+    # Top-level list comparison: delegate to list comparison with synthetic key
+    if isinstance(json1, list) and isinstance(json2, list):
+        result = JSONCompareResult(is_equal=True, config=config)
+        try:
+            if not _compare_lists("", json1, json2, config, result):
+                result.is_equal = False
+        except Exception as e:
+            result.is_equal = False
+            _add_difference(result, f"Comparison failed with error: {str(e)}", error=str(e))
+        result.execution_time = time.time() - start_time
+        return result
+
+    # Initialize result (both are dicts from here)
     result = JSONCompareResult(
         is_equal=True,
         config=config,
